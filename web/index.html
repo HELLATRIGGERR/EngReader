@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Parallel Reader — EN / UA</title>
+  <link rel="stylesheet" href="/vendor/pdfjs/pdf_viewer.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-toc" class="icon-btn" title="Зміст книги (T)" aria-label="Зміст">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/>
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-name">Parallel Reader</span>
+        </div>
+        <div class="book-picker">
+          <select id="book-select" aria-label="Вибрати книгу"></select>
+          <span id="book-badge" class="badge"></span>
+          <button id="btn-pair" class="btn-subtle" title="Налаштувати пари PDF або оновити папку">Пари PDF</button>
+        </div>
+      </div>
+
+      <nav id="mode-tabs" class="mode-tabs" aria-label="Режими читання"></nav>
+
+      <div class="topbar-right">
+        <div class="page-nav">
+          <button id="btn-prev" class="icon-btn" title="Попередня сторінка (←)">◀</button>
+          <input id="page-input" type="number" min="1" value="1" aria-label="Номер сторінки" />
+          <span class="page-total">/ <span id="page-total">1</span></span>
+          <button id="btn-next" class="icon-btn" title="Наступна сторінка (→)">▶</button>
+        </div>
+
+        <div class="zoom-nav">
+          <button id="btn-zoom-out" class="icon-btn" title="Зменшити">−</button>
+          <span id="zoom-label" class="zoom-label">115%</span>
+          <button id="btn-zoom-in" class="icon-btn" title="Збільшити">+</button>
+        </div>
+
+        <button id="btn-vocab" class="btn-pill" title="Словник (V)">
+          <span>Словник</span>
+          <span id="vocab-count" class="count-pill">0</span>
+        </button>
+
+        <button id="btn-theme" class="icon-btn" title="Перемкнути тему">◐</button>
+      </div>
+    </header>
+
+    <!-- Main Body -->
+    <div class="workspace">
+      <!-- TOC Sidebar -->
+      <aside id="toc-sidebar" class="drawer drawer-left hidden">
+        <div class="drawer-header">
+          <h3>Зміст книги</h3>
+          <button id="btn-toc-close" class="icon-btn">✕</button>
+        </div>
+        <div class="drawer-search">
+          <input id="toc-search" type="search" placeholder="Пошук по розділах..." />
+        </div>
+        <div id="toc-list" class="toc-list"></div>
+      </aside>
+
+      <!-- Active Reading Mode Container -->
+      <main id="mode-root" class="mode-root"></main>
+
+      <!-- Vocabulary Drawer -->
+      <aside id="vocab-drawer" class="drawer drawer-right hidden">
+        <div class="drawer-header">
+          <h3>Мій словник</h3>
+          <div class="drawer-actions">
+            <a id="btn-export-anki" class="btn-subtle" href="/api/vocab/export.tsv" download="anki_vocab.tsv" title="Експорт у TSV для Anki">Anki .tsv</a>
+            <button id="btn-vocab-close" class="icon-btn">✕</button>
+          </div>
+        </div>
+        <div class="profile-sync-bar">
+          <span class="muted" style="font-size:11.5px">Файл: <code>engreader_profile.json</code></span>
+          <div class="drawer-actions">
+            <a class="btn-subtle" style="padding:3px 7px;font-size:12px" href="/api/profile/export" download="engreader_profile.json" title="Завантажити словник + останні сторінки">↓ Бекап</a>
+            <button id="btn-import-profile" class="btn-subtle" style="padding:3px 7px;font-size:12px" title="Імпортувати словник і сторінки з іншого ПК">↑ Імпорт</button>
+            <input id="input-import-profile" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+        <div class="drawer-search">
+          <input id="vocab-search" type="search" placeholder="Пошук слів..." />
+        </div>
+        <div id="vocab-list" class="vocab-list"></div>
+      </aside>
+    </div>
+
+    <!-- Floating Selection Popover -->
+    <div id="selection-popover" class="selection-popover hidden"></div>
+
+    <!-- Pair PDFs Modal -->
+    <div id="pair-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Пари PDF у папці</h3>
+          <button id="btn-pair-close" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="muted">Автоматично зв'язуються файли з суфіксами <code>_UA</code> / <code>_uk</code>. Тут можна вручну зв'язати будь-які два PDF або пересканувати папку.</p>
+          <div class="pair-form">
+            <label>
+              <span>Оригінал (EN)</span>
+              <select id="pair-en-select"></select>
+            </label>
+            <label>
+              <span>Переклад (UA)</span>
+              <select id="pair-ua-select"></select>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-refresh-books" class="btn-subtle">Пересканувати папку</button>
+          <button id="btn-save-pair" class="btn-primary">Зберегти пару</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

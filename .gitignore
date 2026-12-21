@@ -1,0 +1,21 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local user data, caches, profile & exported markdown
+data/
+engreader_profile.json
+
+# PDF books stay local (avoid committing large/copyrighted books)
+*.pdf
+*.PDF
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.lnk
+.vscode/
+.idea/
