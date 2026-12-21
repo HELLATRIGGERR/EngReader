@@ -51,9 +51,11 @@ export async function renderPdfPage({ doc, pageNum, scale, stageEl, cancelToken 
   stageEl.appendChild(highlightLayer);
 
   const ctx = canvas.getContext("2d", { alpha: false });
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const renderTask = page.render({ canvasContext: ctx, viewport });
+  const transform = dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null;
+  const renderTask = page.render({ canvasContext: ctx, viewport, transform });
   await renderTask.promise;
   if (cancelToken?.cancelled) return null;
 
